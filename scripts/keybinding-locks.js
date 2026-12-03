@@ -424,27 +424,47 @@ class BBMMKeybindLocksAddDialog extends foundry.applications.api.ApplicationV2 {
 			"AltLeft", "AltRight", "MetaLeft", "MetaRight"
 		]);
 
-		const handler = (ev) => {
-			if (MOD_ONLY.has(ev.code)) return;
-			ev.preventDefault();
-			ev.stopPropagation();
+		let pendingMod = null;
+
+		const finish = (b) => {
 			document.removeEventListener("keydown", handler, true);
+			document.removeEventListener("keyup", upHandler, true);
 			this._capturing = false;
 			btn.innerHTML = prev;
-
-			if (ev.code === "Escape") return;
-
-			const modifiers = [];
-			if (ev.ctrlKey)  modifiers.push("Control");
-			if (ev.shiftKey) modifiers.push("Shift");
-			if (ev.altKey)   modifiers.push("Alt");
-			const b = { key: ev.code, modifiers };
+			if (!b) return;
 			// Append, skipping an identical chord already captured.
 			if (!this._bindings.some(x => ctrlSame([x], [b]))) this._bindings.push(b);
 			this._renderKeyList();
 			this._syncFooter();
 		};
+
+		const handler = (ev) => {
+			ev.preventDefault();
+			ev.stopPropagation();
+			// A modifier alone is held until release; a following key makes it a chord.
+			if (MOD_ONLY.has(ev.code)) {
+				if (!pendingMod) pendingMod = ev.code;
+				return;
+			}
+			if (ev.code === "Escape") return finish(null);
+
+			const modifiers = [];
+			if (ev.ctrlKey)  modifiers.push("Control");
+			if (ev.shiftKey) modifiers.push("Shift");
+			if (ev.altKey)   modifiers.push("Alt");
+			finish({ key: ev.code, modifiers });
+		};
+
+		// Modifier released with no other key pressed: bind the modifier by itself.
+		const upHandler = (ev) => {
+			if (!pendingMod || ev.code !== pendingMod) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			finish({ key: pendingMod, modifiers: [] });
+		};
+
 		document.addEventListener("keydown", handler, true);
+		document.addEventListener("keyup", upHandler, true);
 	}
 
 	_wire() {
