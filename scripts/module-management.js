@@ -715,6 +715,7 @@ class BBMMBulkTagAssignApp extends foundry.applications.api.ApplicationV2 {
 		this.filter         = "";
 		this.selected         = null; // null = not yet initialized; populated on first render
 		this.viewMode         = "none"; // "none" | "group" | "untagged"
+		this.activeOnly       = false;
 		this._collapsedGroups = new Set();
 	}
 
@@ -798,6 +799,7 @@ class BBMMBulkTagAssignApp extends foundry.applications.api.ApplicationV2 {
 			return (m.title + " " + m.id + " " + authorStr).toLowerCase().includes(q);
 		}) : allMods;
 		if (this.viewMode === "untagged") visible = visible.filter(m => !(data.assignments[m.id]?.length));
+		if (this.activeOnly) visible = visible.filter(m => m.active);
 
 		const vm = this.viewMode;
 		const root = document.createElement("div");
@@ -811,7 +813,8 @@ class BBMMBulkTagAssignApp extends foundry.applications.api.ApplicationV2 {
 			</div>
 			<div style="display:flex;gap:.4rem;align-items:center;">
 				<input type="text" id="bbmm-bulk-filter" placeholder="${hlp_esc(LT.moduleManagement.tagMgrFilterPlaceholder())}" value="${hlp_esc(this.filter)}" style="flex:1;">
-				<button type="button" id="bbmm-bulk-select-all" style="white-space:nowrap;">${hlp_esc(LT.moduleManagement.tagMgrSelectAll?.() || "Select All Filtered")}</button>
+				<button type="button" id="bbmm-bulk-active-only" class="${this.activeOnly ? "on" : ""}" aria-pressed="${this.activeOnly}" style="white-space:nowrap;">${hlp_esc(LT.moduleManagement.tagMgrActiveOnly())}</button>
+				<button type="button" id="bbmm-bulk-select-all"style="white-space:nowrap;">${hlp_esc(LT.moduleManagement.tagMgrSelectAll?.() || "Select All Filtered")}</button>
 			</div>
 			<div class="bbmm-bulk-list">${this._renderBulkList(data, visible)}</div>
 		`;
@@ -826,6 +829,13 @@ class BBMMBulkTagAssignApp extends foundry.applications.api.ApplicationV2 {
 	_attachListeners(content) {
 		content.querySelector("#bbmm-bulk-filter")?.addEventListener("input", (e) => {
 			this.filter = e.target.value ?? "";
+			this._updateList(content);
+		});
+
+		content.querySelector("#bbmm-bulk-active-only")?.addEventListener("click", (ev) => {
+			this.activeOnly = !this.activeOnly;
+			ev.currentTarget.classList.toggle("on", this.activeOnly);
+			ev.currentTarget.setAttribute("aria-pressed", String(this.activeOnly));
 			this._updateList(content);
 		});
 
@@ -906,6 +916,7 @@ class BBMMBulkTagAssignApp extends foundry.applications.api.ApplicationV2 {
 			return (m.title + " " + m.id + " " + authorStr).toLowerCase().includes(q);
 		}) : allMods;
 		if (this.viewMode === "untagged") visible = visible.filter(m => !(data.assignments[m.id]?.length));
+		if (this.activeOnly) visible = visible.filter(m => m.active);
 
 		const list = content.querySelector(".bbmm-bulk-list");
 		if (list) list.innerHTML = this._renderBulkList(data, visible);
@@ -1381,7 +1392,21 @@ class BBMMModuleManagerApp extends foundry.applications.api.ApplicationV2 {
 				for (const o of rec) if (o?.id && (o.type ?? "module") === "module") recIds.push(o.id);
 
 				const authors = Array.from(mod.authors ?? []).map(a => a.name ?? "").join(" ");
-				data.push({ id, title, version, authors, requires, recommends: recIds, conflicts: confIds });
+
+				/* system compatibility vs the active system, same test as core Module Management */
+				let sysIncompat = null;
+				try {
+					const supported = Array.from(mod.relationships?.systems ?? []).find(s => s.id === game.system.id);
+					const { minimum, maximum } = supported?.compatibility ?? {};
+					const sysVer = game.system.version;
+					if (minimum && foundry.utils.isNewerVersion(minimum, sysVer)) {
+						sysIncompat = { type: "min", minimum, version: sysVer };
+					} else if (maximum && foundry.utils.isNewerVersion(sysVer, maximum, { majorOnly: Number.isInteger(Number(maximum)) })) {
+						sysIncompat = { type: "max", maximum, version: sysVer };
+					}
+				} catch (e) { DL(2, `BBMMModuleManagerApp::_refreshDataset(): system compat check failed for ${id}`, e); }
+
+				data.push({ id, title, version, authors, requires, recommends: recIds, conflicts: confIds, sysIncompat });
 			}
 			data.sort((a, b) => a.title.localeCompare(b.title));
 			this._mods = data;
@@ -2471,11 +2496,28 @@ class BBMMModuleManagerApp extends foundry.applications.api.ApplicationV2 {
 					: "";
 
 				const userTagChips = this._buildUserTagChips(m.id, tagData);
+
+				// Enable checkbox, replaced by a warning when the system version is incompatible
+				let toggleCell = "";
+				if (game.user.isGM) {
+					if (m.sysIncompat) {
+						const system = game.system.title;
+						const tip = m.sysIncompat.type === "min"
+							? LT.moduleManagement.sysCompatMin({ system, minimum: m.sysIncompat.minimum, version: m.sysIncompat.version })
+							: LT.moduleManagement.sysCompatMax({ system, maximum: m.sysIncompat.maximum, version: m.sysIncompat.version });
+						toggleCell = `<span class="toggle bbmm-sys-warn" data-tooltip="${hlp_esc(tip)}" aria-label="${hlp_esc(tip)}" onclick="event.stopPropagation()">
+							<i class="fa-solid fa-triangle-exclamation fa-fw"></i>
+						</span>`;
+					} else {
+						toggleCell = `<label class="toggle" onclick="event.stopPropagation()">
+							<input type="checkbox" ${planned ? "checked" : ""} ${this.locks.has(m.id) ? "disabled" : ""}>
+						</label>`;
+					}
+				}
+
 				return `
 					<div class="row ${planned ? "on" : "off"} ${changed ? "chg" : ""} ${this.locks.has(m.id) ? "bbmm-locked" : ""} ${game.user.isGM ? "" : "bbmm-no-toggle"}" data-id="${hlp_esc(m.id)}">
-					${game.user.isGM ? `<label class="toggle" onclick="event.stopPropagation()">
-						<input type="checkbox" ${planned ? "checked" : ""} ${this.locks.has(m.id) ? "disabled" : ""}>
-					</label>` : ""}
+					${toggleCell}
 
 					<div class="main">
 						<div class="title" title="${hlp_esc(m.title)}">${hlp_esc(m.title)}</div>
@@ -2923,9 +2965,9 @@ class BBMMModuleManagerApp extends foundry.applications.api.ApplicationV2 {
 			// footer: Enable Filtered
 			this._root.addEventListener("click", async (ev) => {
 				if (ev.target?.id !== "bbmm-mm-activate-all") return;
-				const ids = this._getFiltered().map(m => m.id).filter(id => !this.locks.has(id));
-				const skipped = this._getFiltered().map(m => m.id).filter(id => this.locks.has(id));
-				if (skipped.length) DL("BBMMModuleManagerApp | Enable Filtered skipped locked modules", { skipped });
+				const ids = this._getFiltered().filter(m => !this.locks.has(m.id) && !m.sysIncompat).map(m => m.id);
+				const skipped = this._getFiltered().map(m => m.id).filter(id => !ids.includes(id));
+				if (skipped.length) DL("BBMMModuleManagerApp | Enable Filtered skipped locked or system-incompatible modules", { skipped });
 				await this._setTempActiveBulk(ids, []);   // set ON in temp
 				this._rerender({ keepFocus: true });
 			}, true);
