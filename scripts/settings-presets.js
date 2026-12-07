@@ -110,7 +110,8 @@ async function hlp_writeSettingsPresetsToStorage(obj) {
         safe[presetName] = coerce(safe[presetName]);
     }
 
-    const payload = JSON.stringify(safe, null, 2);
+    // Compact JSON; indentation can double the size and trip proxy body limits (413)
+    const payload = JSON.stringify(safe);
     const file = new File([payload], SETTINGS_PRESETS_STORAGE_FILE, {
         type: "application/json",
     });
@@ -125,6 +126,12 @@ async function hlp_writeSettingsPresetsToStorage(obj) {
                 3,
                 "settings-presets.js | hlp_writeSettingsPresetsToStorage(): upload returned no path/url",
                 res
+            );
+            // Core swallows HTTP errors (ex: 413 from a proxy) and returns {}
+            ui.notifications.error(
+                `${LT.errors.presetUploadRejected({
+                    size: Math.ceil(file.size / 1024),
+                })}.`
             );
             return false;
         }

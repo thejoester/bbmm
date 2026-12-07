@@ -242,6 +242,7 @@
 			"importWizFailOpen": "Failed to open Import Wizard (see console)",
 			"noEntrySelected": "No entries selected",
 			"savePresetFail": "Failed to save preset (see console)",
+			"presetUploadRejected": "The server rejected the settings presets upload ({size} KB). If you use a reverse proxy, raise its upload size limit (nginx: client_max_body_size)",
 			"noModulesDet": "No modules detected",
 			"noSettingsDet": "No settings detected",
 			"selectSettingPresetDelete": "Select a settings preset to delete",
