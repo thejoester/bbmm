@@ -4,9 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.5.4-test1] - 2026-12-06
+## [1.5.4-test2] - 2026-12-16
+
+### Added
+- **Lock Manager setting IDs:** In the Add Locks window, hover over a setting's name to see its full ID (such as `pf2e-hud.dice.enable`). This helps tell apart settings that share a name like "Enabled".
 
 ### Fixed
+- **Settings Presets:** Fixed a preset sometimes loading without applying anything, when it only contained settings for a single module.
 - **Settings Presets saving:** Presets are now stored in a smaller file, which fixes saves failing on hosts with strict upload limits. If the server still rejects the upload, BBMM now shows a message with the file size and a hint to raise the upload limit.
 
 ## [1.5.3] - 2026-11-30

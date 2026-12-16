@@ -137,7 +137,7 @@ async function hlp_writeSettingsPresetsToStorage(obj) {
         }
 
         DL(
-            "settings-presets.js | hlp_writeSettingsPresetsToStorage(): wrote presets to persistent storage",
+            `settings-presets.js | hlp_writeSettingsPresetsToStorage(): wrote presets to persistent storage (${Math.ceil(file.size / 1024)} KB)`,
             res
         );
         return true;
@@ -2428,31 +2428,6 @@ export async function mountSettingsPresetGM(container) {
                         );
                     }
 
-                    // Safety: ignore accidental nested world wrappers
-                    if (payload?.type === "bbmm-settings") {
-                        const stripWorldNameNest = (bucket) => {
-                            // If bucket has exactly one key and that key looks like a world id/name, unwrap it
-                            const keys = Object.keys(bucket || {});
-                            if (keys.length === 1) {
-                                const k = keys[0];
-                                const maybe = bucket[k];
-                                if (
-                                    maybe &&
-                                    typeof maybe === "object" &&
-                                    Object.values(maybe).every(
-                                        (v) => v && typeof v === "object"
-                                    )
-                                ) {
-                                    return maybe;
-                                }
-                            }
-                            return bucket;
-                        };
-                        payload.world = stripWorldNameNest(payload.world);
-                        payload.client = stripWorldNameNest(payload.client);
-                        payload.user = stripWorldNameNest(payload.user);
-                    }
-
                     if (skippedMissing.length) {
                         ui.notifications?.warn(
                             `${LT.skippedSettingsApply({
@@ -2902,30 +2877,6 @@ export async function mountSettingsPresetPlayer(container) {
                         }
 
                         payload = out;
-                    }
-
-                    // Safety: ignore accidental nested world wrappers
-                    if (payload?.type === "bbmm-settings") {
-                        const stripWorldNameNest = (bucket) => {
-                            const keys = Object.keys(bucket || {});
-                            if (keys.length === 1) {
-                                const k = keys[0];
-                                const maybe = bucket[k];
-                                if (
-                                    maybe &&
-                                    typeof maybe === "object" &&
-                                    Object.values(maybe).every(
-                                        (v) => v && typeof v === "object"
-                                    )
-                                ) {
-                                    return maybe;
-                                }
-                            }
-                            return bucket;
-                        };
-                        payload.world = stripWorldNameNest(payload.world);
-                        payload.client = stripWorldNameNest(payload.client);
-                        payload.user = stripWorldNameNest(payload.user);
                     }
 
                     if (skippedMissing.length) {
