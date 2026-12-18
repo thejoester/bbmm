@@ -105,7 +105,7 @@
       		"softLock": "Bloqueio Parcial",
       		"hardLockDesc": "Jogadores não podem alterar esta configuração",
       		"softLockDesc": "Aplica o valor recomendado. Os jogadores ainda podem alterá-lo",
-      		"stageLock": "Bloquear",
+      		"stageLock": "Adicionar Bloqueio",
       		"editLock": "Editar Bloqueio",
       		"unlock": "Desbloquear",
       		"lockedValue": "Valor Bloqueado"
