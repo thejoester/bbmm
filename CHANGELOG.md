@@ -4,10 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.5.4-test2] - 2026-12-16
+## [1.5.4] - 2026-12-16
 
 ### Added
 - **Lock Manager setting IDs:** In the Add Locks window, hover over a setting's name to see its full ID (such as `pf2e-hud.dice.enable`). This helps tell apart settings that share a name like "Enabled".
+
+### Changed
+- **Localization:** 
+  - Updated Brazilian Portuguese (pt-BR) localization. Thank you [Kharmans](https://github.com/Kharmans)!
+  - Updated Polish (pl) localization. Thank you [Lioheart](https://gitlocalize.com/users/Lioheart)!
 
 ### Fixed
 - **Settings Presets:** Fixed a preset sometimes loading without applying anything, when it only contained settings for a single module.
