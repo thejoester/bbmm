@@ -1109,6 +1109,7 @@ import { hlp_esc } from "./helpers.js";
 		Player guard against changing locked settings
 	========================================================================== */
 	const _bbmmPendingReverts = new Set();
+	let _bbmmKeybindWriteDepth = 0; // >0 while BBMM itself writes keybindings
 
 	function bbmmGetHardLockToRestore(id) {
 		if (!bbmmIsSyncEnabled() || game.user?.isGM) return;
@@ -1123,6 +1124,7 @@ import { hlp_esc } from "./helpers.js";
 
 	function bbmmRestoreHardLock(id) {
 		try {
+			if (_bbmmKeybindWriteDepth > 0 && id === "core.keybindings") return;
 			if (_bbmmPendingReverts.has(id) || !bbmmGetHardLockToRestore(id)) return;
 			_bbmmPendingReverts.add(id);
 			setTimeout(async () => {
@@ -2146,6 +2148,7 @@ import { hlp_esc } from "./helpers.js";
 		Updates via API when available, else patches settings blob.
 	============================================================================= */
 	async function _bbmmCtrlSetBindings(ns, action, arr) {
+		_bbmmKeybindWriteDepth++;
 		try {
 			const hasPerActionAPI = typeof game.keybindings?.reset === "function" &&
 									typeof game.keybindings?.set === "function";
@@ -2169,6 +2172,8 @@ import { hlp_esc } from "./helpers.js";
 
 		} catch (err) {
 			DL(2, "setting-sync.js | ctrlSetBindings() failed", { ns, action, err });
+		} finally {
+			_bbmmKeybindWriteDepth--;
 		}
 	}
 
