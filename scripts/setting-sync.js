@@ -2854,7 +2854,7 @@ import { hlp_esc } from "./helpers.js";
 			return `
 				<div class="bbmm-lp-row" data-id="${hlp_esc(r.id)}" data-ns="${hlp_esc(r.namespace)}" data-key="${hlp_esc(r.key)}">
 					<div class="bbmm-lp-cell c-setting">
-						<div class="bbmm-lp-name">${hlp_esc(r.settingName)} ${badge}</div>
+						<div class="bbmm-lp-name"${r.isUnlabeled ? "" : ` title="${hlp_esc(r.id)}"`}>${hlp_esc(r.settingName)} ${badge}</div>
 						${r.hint ? `<div class="bbmm-lp-hint">${hlp_esc(r.hint)}</div>` : ""}
 					</div>
 					<div class="bbmm-lp-cell c-value">${this._valueInputHTML(r.cfg, r.value)}</div>

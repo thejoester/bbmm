@@ -24,6 +24,15 @@ body:
     validations:
       required: false
 
+  - type: input
+    id: module-version
+    attributes:
+      label: "Module Version (Optional)"
+      description: "The version of the module or system this file was made for."
+      placeholder: "1.2.3"
+    validations:
+      required: false
+
   - type: markdown
     attributes:
       value: |
