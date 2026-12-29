@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - **Settings Presets:** Fixed a preset sometimes loading without applying anything, when it only contained settings for a single module.
 - **Settings Presets saving:** Presets are now stored in a smaller file, which fixes saves failing on hosts with strict upload limits. If the server still rejects the upload, BBMM now shows a message with the file size and a hint to raise the upload limit.
+- **Keybind Locks:** Players no longer see a "Locked by GM" warning every time they log in or refresh a world that has keybind locks.
 
 ## [1.5.3] - 2026-11-30
 
