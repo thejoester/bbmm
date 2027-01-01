@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - **Settings Changed help:** The **Why am I seeing this?** button on the Settings Changed window opens its help page again. The Keybind Locks help page is back too.
 
+### Changed
+- **Localization:** 
+  - Updated Brazilian Portuguese (pt-BR) localization. Thank you [Kharmans](https://github.com/Kharmans)!
+
 ## [1.5.4] - 2026-12-16
 
 ### Added
